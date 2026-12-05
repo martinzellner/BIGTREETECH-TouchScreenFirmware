@@ -101,6 +101,12 @@ void initSettings(void)
   infoSettings.tool_change_pos[X_AXIS]= TOOL_CHANGE_X_POS;
   infoSettings.tool_change_pos[Y_AXIS]= TOOL_CHANGE_Y_POS;
   infoSettings.tool_change_pos[Z_AXIS]= TOOL_CHANGE_Z_POS;
+  infoSettings.grid_origin[X_AXIS]    = GRID_ORIGIN_X;
+  infoSettings.grid_origin[Y_AXIS]    = GRID_ORIGIN_Y;
+  infoSettings.grid_spacing[X_AXIS]   = GRID_SPACING_X;
+  infoSettings.grid_spacing[Y_AXIS]   = GRID_SPACING_Y;
+  infoSettings.grid_jig_offset[X_AXIS]= GRID_JIG_OFFSET_X;
+  infoSettings.grid_jig_offset[Y_AXIS]= GRID_JIG_OFFSET_Y;
   infoSettings.z_steppers_alignment   = Z_STEPPER_ALIGNEMENT;
   infoSettings.touchmi_sensor         = TOUCHMI_SENSOR;
 

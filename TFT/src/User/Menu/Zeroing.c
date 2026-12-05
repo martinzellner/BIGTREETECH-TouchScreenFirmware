@@ -9,7 +9,12 @@
 static char plateLabel[16];
 static char tcXyLabel[18];
 static char tcZLabel[14];
-static char probeConfirmMsg[112];
+static char gridTitle[32];
+static char gridColLabel[14];
+static char gridRowLabel[14];
+static int16_t gridCol = 0;
+static int16_t gridRow = 0;
+static char probeConfirmMsg[128];
 
 static void runZProbe(void)
 {
@@ -149,6 +154,161 @@ void menuToolChange(void)
         menuDrawPage(&tcItems);
         break;
       }
+
+      case KEY_ICON_7:
+        CLOSE_MENU();
+        break;
+
+      default:
+        break;
+    }
+
+    loopProcess();
+  }
+}
+
+static float getGridHoleX(void)
+{
+  return infoSettings.grid_origin[X_AXIS] + (float)gridCol * (float)infoSettings.grid_spacing[X_AXIS];
+}
+
+static float getGridHoleY(void)
+{
+  return infoSettings.grid_origin[Y_AXIS] + (float)gridRow * (float)infoSettings.grid_spacing[Y_AXIS];
+}
+
+static void refreshGridLabels(void)
+{
+  sprintf(gridTitle, "Grid (%d,%d) X%.1f Y%.1f",
+          gridCol, gridRow, getGridHoleX(), getGridHoleY());
+  sprintf(gridColLabel, "Col: %d", gridCol);
+  sprintf(gridRowLabel, "Row: %d", gridRow);
+}
+
+static void zeroToLJigOnGrid(void)
+{
+  float tx = getGridHoleX() + infoSettings.grid_jig_offset[X_AXIS];
+  float ty = getGridHoleY() + infoSettings.grid_jig_offset[Y_AXIS];
+
+  // Lift Z safely first, move in machine coords (G53) to L-jig inside corner, then zero Work XY
+  storeCmd("G91\n");
+  storeCmd("G0 Z15 F480\n");
+  storeCmd("G90\n");
+  storeCmd("G53 G0 X%.2f Y%.2f F2100\n", tx, ty);
+  storeCmd("G92 X0 Y0\n");
+  addToast(DIALOG_TYPE_INFO, "Zeroed to L-Jig XY=0");
+}
+
+static void goGridHoleCenter(void)
+{
+  float hx = getGridHoleX();
+  float hy = getGridHoleY();
+
+  // Move safely over the 6mm hole center (keeps Work XY0 intact for pins / 2-sided flips / square check)
+  storeCmd("G91\n");
+  storeCmd("G0 Z15 F480\n");
+  storeCmd("G90\n");
+  storeCmd("G53 G0 X%.2f Y%.2f F2100\n", hx, hy);
+  addToast(DIALOG_TYPE_INFO, "Moving to 6mm hole");
+}
+
+void menuGrid(void)
+{
+  refreshGridLabels();
+
+  MENUITEMS gridItems = {
+    // title
+    {.address = gridTitle},
+    // icon                          label
+    {
+      {ICON_LEVEL_CORNER,            {.address = "Jig XY=0"}},
+      {ICON_BLTOUCH_DEPLOY,          LABEL_PROBING_Z},
+      {ICON_LEVELING_ON,             {.address = gridColLabel}},
+      {ICON_LEVELING_OFF,            {.address = gridRowLabel}},
+      {ICON_MESH_VALID,              {.address = "Go Hole"}},
+      {ICON_BLTOUCH_TEST,            {.address = "Probe Test"}},
+      {ICON_MOVE,                    {.address = "Go XY0"}},
+      {ICON_BACK,                    LABEL_BACK},
+    }
+  };
+
+  KEY_VALUES key_num = KEY_IDLE;
+
+  menuDrawPage(&gridItems);
+
+  while (MENU_IS(menuGrid))
+  {
+    key_num = menuKeyGetValue();
+    switch (key_num)
+    {
+      case KEY_ICON_0:
+      {
+        float tx = getGridHoleX() + infoSettings.grid_jig_offset[X_AXIS];
+        float ty = getGridHoleY() + infoSettings.grid_jig_offset[Y_AXIS];
+        sprintf(probeConfirmMsg,
+                "Lift Z+15 & move to L-Jig (%d,%d)\nG53 X%.1f Y%.1f & set Work XY=0?",
+                gridCol, gridRow, tx, ty);
+        popupDialog(DIALOG_TYPE_QUESTION, (uint8_t *)"L-Jig Zero", (uint8_t *)probeConfirmMsg,
+                    LABEL_CONFIRM, LABEL_CANCEL, zeroToLJigOnGrid, NULL, NULL);
+        break;
+      }
+
+      case KEY_ICON_1:
+        sprintf(probeConfirmMsg,
+                "Attach clip & place %.2fmm touch plate under bit.\nStart slow Z probe?",
+                infoSettings.touch_plate_thickness);
+        popupDialog(DIALOG_TYPE_ALERT, LABEL_PROBING_Z, (uint8_t *)probeConfirmMsg,
+                    LABEL_CONFIRM, LABEL_CANCEL, runZProbe, NULL, NULL);
+        break;
+
+      case KEY_ICON_2:
+      {
+        int32_t maxCol = (infoSettings.grid_spacing[X_AXIS] > 0)
+                         ? (int32_t)(((float)infoSettings.machine_size_max[X_AXIS] - infoSettings.grid_origin[X_AXIS]) / infoSettings.grid_spacing[X_AXIS])
+                         : 20;
+        if (maxCol < 0) maxCol = 0;
+        int32_t nc = numPadInt((uint8_t *)"Grid Column (X)", gridCol, 0, false);
+        if (nc < 0) nc = 0;
+        if (nc > maxCol) nc = maxCol;
+        gridCol = (int16_t)nc;
+        refreshGridLabels();
+        menuDrawPage(&gridItems);
+        break;
+      }
+
+      case KEY_ICON_3:
+      {
+        int32_t maxRow = (infoSettings.grid_spacing[Y_AXIS] > 0)
+                         ? (int32_t)(((float)infoSettings.machine_size_max[Y_AXIS] - infoSettings.grid_origin[Y_AXIS]) / infoSettings.grid_spacing[Y_AXIS])
+                         : 20;
+        if (maxRow < 0) maxRow = 0;
+        int32_t nr = numPadInt((uint8_t *)"Grid Row (Y)", gridRow, 0, false);
+        if (nr < 0) nr = 0;
+        if (nr > maxRow) nr = maxRow;
+        gridRow = (int16_t)nr;
+        refreshGridLabels();
+        menuDrawPage(&gridItems);
+        break;
+      }
+
+      case KEY_ICON_4:
+        sprintf(probeConfirmMsg,
+                "Lift Z+15 & move to 6mm hole (%d,%d)\nG53 X%.1f Y%.1f? (Keeps Work XY0)",
+                gridCol, gridRow, getGridHoleX(), getGridHoleY());
+        popupDialog(DIALOG_TYPE_QUESTION, (uint8_t *)"Go to Hole", (uint8_t *)probeConfirmMsg,
+                    LABEL_CONFIRM, LABEL_CANCEL, goGridHoleCenter, NULL, NULL);
+        break;
+
+      case KEY_ICON_5:
+        storeCmd("M119\n");
+        OPEN_MENU(menuTerminal);
+        break;
+
+      case KEY_ICON_6:
+        popupDialog(DIALOG_TYPE_QUESTION, (uint8_t *)"Go XY0",
+                    (uint8_t *)"Lift Z +15mm and return to Work X0 Y0?",
+                    LABEL_CONFIRM, LABEL_CANCEL, goWorkXYZeroFromTC, NULL, NULL);
+        break;
 
       case KEY_ICON_7:
         CLOSE_MENU();

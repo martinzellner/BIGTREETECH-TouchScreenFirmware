@@ -7,6 +7,7 @@ extern "C" {
 
 void menuZeroing(void);
 void menuToolChange(void);
+void menuGrid(void);
 
 #ifdef __cplusplus
 }

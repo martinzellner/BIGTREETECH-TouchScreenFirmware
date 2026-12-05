@@ -6,15 +6,6 @@ static void homeAllAxes(void)
   storeCmd("G28\n");
 }
 
-static void goWorkXYZeroSafe(void)
-{
-  // Lift Z safely before rapid XY travel to avoid hitting clamps or stock
-  storeCmd("G91\n");
-  storeCmd("G0 Z15 F480\n");
-  storeCmd("G90\n");
-  storeCmd("G0 X0 Y0 F2100\n");
-}
-
 static void parkZForPowerOff(void)
 {
   // Lower LR4 gantry gently before power-off so it does not drop onto spoilboard
@@ -31,7 +22,7 @@ const MENUITEMS homeItems = {
     {ICON_X_HOME,                  LABEL_X},
     {ICON_Y_HOME,                  LABEL_Y},
     {ICON_Z_HOME,                  LABEL_Z},
-    {ICON_MOVE,                    {.address = "Go XY0"}},
+    {ICON_MESH_EDITOR,             {.address = "Grid/Jig"}},
     {ICON_Z_DEC,                   {.address = "Park Z"}},
     {ICON_LOAD,                    {.address = "Tool Chg"}},
     {ICON_BACK,                    LABEL_BACK},
@@ -60,9 +51,7 @@ void menuHome(void)
       case KEY_ICON_3: storeCmd("G28 Z\n"); break;
 
       case KEY_ICON_4:
-        popupDialog(DIALOG_TYPE_QUESTION, (uint8_t *)"Go XY0",
-                    (uint8_t *)"Lift Z +15mm and move to Work X0 Y0?",
-                    LABEL_CONFIRM, LABEL_CANCEL, goWorkXYZeroSafe, NULL, NULL);
+        OPEN_MENU(menuGrid);
         break;
 
       case KEY_ICON_5:

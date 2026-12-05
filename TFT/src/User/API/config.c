@@ -885,6 +885,21 @@ void parseConfigKey(uint16_t index)
       if (key_seen("Z")) SET_VALID_INT_VALUE(infoSettings.tool_change_pos[Z_AXIS], MIN_SIZE_LIMIT, MAX_SIZE_LIMIT);
       break;
 
+    case C_INDEX_GRID_ORIGIN:
+      if (key_seen("X")) SET_VALID_FLOAT_VALUE(infoSettings.grid_origin[X_AXIS], MIN_SIZE_LIMIT, MAX_SIZE_LIMIT);
+      if (key_seen("Y")) SET_VALID_FLOAT_VALUE(infoSettings.grid_origin[Y_AXIS], MIN_SIZE_LIMIT, MAX_SIZE_LIMIT);
+      break;
+
+    case C_INDEX_GRID_SPACING:
+      if (key_seen("X")) SET_VALID_INT_VALUE(infoSettings.grid_spacing[X_AXIS], 5, 500);
+      if (key_seen("Y")) SET_VALID_INT_VALUE(infoSettings.grid_spacing[Y_AXIS], 5, 500);
+      break;
+
+    case C_INDEX_GRID_JIG_OFFSET:
+      if (key_seen("X")) SET_VALID_FLOAT_VALUE(infoSettings.grid_jig_offset[X_AXIS], -200.0f, 200.0f);
+      if (key_seen("Y")) SET_VALID_FLOAT_VALUE(infoSettings.grid_jig_offset[Y_AXIS], -200.0f, 200.0f);
+      break;
+
     case C_INDEX_Z_STEPPERS_ALIGNMENT:
       infoSettings.z_steppers_alignment = getOnOff();
       break;

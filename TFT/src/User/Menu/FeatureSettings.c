@@ -21,12 +21,12 @@ const LABEL itemToggleSmart[ITEM_TOGGLE_SMART_NUM] =
 };
 
 #define ITEM_JOG_ROT_NUM 4
-const LABEL itemJogRot[ITEM_JOG_ROT_NUM] =
+static const char * const itemJogRotTxt[ITEM_JOG_ROT_NUM] =
 {
-  {.address = "0 deg"},
-  {.address = "90 deg"},
-  {.address = "180 deg"},
-  {.address = "270 deg"}
+  "0 deg",
+  "90 deg",
+  "180 deg",
+  "270 deg"
 };
 
 // add key number index of the items
@@ -39,6 +39,10 @@ typedef enum
   SKEY_SERIAL_ALWAYS_ON,
   SKEY_SPEED,
   SKEY_JOG_XY_ROTATION,
+  SKEY_GRID_ORIGIN_X,
+  SKEY_GRID_ORIGIN_Y,
+  SKEY_GRID_JIG_OFS_X,
+  SKEY_GRID_JIG_OFS_Y,
   SKEY_AUTO_LOAD_LEVELING,
   SKEY_PROBING_Z_OFFSET,
   SKEY_Z_STEPPERS_ALIGNMENT,
@@ -84,6 +88,46 @@ void updateFeatureSettings(uint8_t item_index)
     case SKEY_JOG_XY_ROTATION:
       infoSettings.jog_xy_rotation = (infoSettings.jog_xy_rotation + 1) % ITEM_JOG_ROT_NUM;
       break;
+
+    case SKEY_GRID_ORIGIN_X:
+    {
+      float v = (float)numPadFloat((uint8_t *)"Hole (0,0) Mach X (mm)", infoSettings.grid_origin[X_AXIS], GRID_ORIGIN_X, false);
+      if (v < 0.0f) v = 0.0f;
+      if (v > (float)infoSettings.machine_size_max[X_AXIS]) v = (float)infoSettings.machine_size_max[X_AXIS];
+      infoSettings.grid_origin[X_AXIS] = v;
+      listViewRefreshMenu();
+      break;
+    }
+
+    case SKEY_GRID_ORIGIN_Y:
+    {
+      float v = (float)numPadFloat((uint8_t *)"Hole (0,0) Mach Y (mm)", infoSettings.grid_origin[Y_AXIS], GRID_ORIGIN_Y, false);
+      if (v < 0.0f) v = 0.0f;
+      if (v > (float)infoSettings.machine_size_max[Y_AXIS]) v = (float)infoSettings.machine_size_max[Y_AXIS];
+      infoSettings.grid_origin[Y_AXIS] = v;
+      listViewRefreshMenu();
+      break;
+    }
+
+    case SKEY_GRID_JIG_OFS_X:
+    {
+      float v = (float)numPadFloat((uint8_t *)"L-Jig Offset dX (mm)", infoSettings.grid_jig_offset[X_AXIS], GRID_JIG_OFFSET_X, true);
+      if (v < -200.0f) v = -200.0f;
+      if (v >  200.0f) v =  200.0f;
+      infoSettings.grid_jig_offset[X_AXIS] = v;
+      listViewRefreshMenu();
+      break;
+    }
+
+    case SKEY_GRID_JIG_OFS_Y:
+    {
+      float v = (float)numPadFloat((uint8_t *)"L-Jig Offset dY (mm)", infoSettings.grid_jig_offset[Y_AXIS], GRID_JIG_OFFSET_Y, true);
+      if (v < -200.0f) v = -200.0f;
+      if (v >  200.0f) v =  200.0f;
+      infoSettings.grid_jig_offset[Y_AXIS] = v;
+      listViewRefreshMenu();
+      break;
+    }
 
     case SKEY_AUTO_LOAD_LEVELING:
       TOGGLE_BIT(infoSettings.auto_load_leveling, 0);
@@ -159,7 +203,28 @@ void loadFeatureSettings(LISTITEM * item, uint16_t item_index, uint8_t itemPos)
         break;
 
       case SKEY_JOG_XY_ROTATION:
-        item->valueLabel = itemJogRot[infoSettings.jog_xy_rotation % ITEM_JOG_ROT_NUM];
+        setDynamicLabel(itemPos, "XY Jog Rotation");
+        setDynamicTextValue(itemPos, (char *)itemJogRotTxt[infoSettings.jog_xy_rotation % ITEM_JOG_ROT_NUM]);
+        break;
+
+      case SKEY_GRID_ORIGIN_X:
+        setDynamicLabel(itemPos, "Grid Origin X");
+        setDynamicValue(itemPos, infoSettings.grid_origin[X_AXIS]);
+        break;
+
+      case SKEY_GRID_ORIGIN_Y:
+        setDynamicLabel(itemPos, "Grid Origin Y");
+        setDynamicValue(itemPos, infoSettings.grid_origin[Y_AXIS]);
+        break;
+
+      case SKEY_GRID_JIG_OFS_X:
+        setDynamicLabel(itemPos, "L-Jig Offset X");
+        setDynamicValue(itemPos, infoSettings.grid_jig_offset[X_AXIS]);
+        break;
+
+      case SKEY_GRID_JIG_OFS_Y:
+        setDynamicLabel(itemPos, "L-Jig Offset Y");
+        setDynamicValue(itemPos, infoSettings.grid_jig_offset[Y_AXIS]);
         break;
 
       case SKEY_AUTO_LOAD_LEVELING:
@@ -235,7 +300,11 @@ void menuFeatureSettings(void)
     {CHARICON_TOGGLE_ON,   LIST_TOGGLE,        LABEL_FILE_COMMENT_PARSING,   LABEL_NULL},
     {CHARICON_TOGGLE_ON,   LIST_TOGGLE,        LABEL_SERIAL_ALWAYS_ON,       LABEL_NULL},
     {CHARICON_BLANK,       LIST_CUSTOMVALUE,   LABEL_MOVE_SPEED,             LABEL_NORMAL},
-    {CHARICON_BLANK,       LIST_CUSTOMVALUE,   {.address = "XY Jog Rotation"}, {.address = "90 deg"}},
+    {CHARICON_BLANK,       LIST_CUSTOMVALUE,   LABEL_DYNAMIC,                LABEL_DYNAMIC},
+    {CHARICON_BLANK,       LIST_CUSTOMVALUE,   LABEL_DYNAMIC,                LABEL_DYNAMIC},
+    {CHARICON_BLANK,       LIST_CUSTOMVALUE,   LABEL_DYNAMIC,                LABEL_DYNAMIC},
+    {CHARICON_BLANK,       LIST_CUSTOMVALUE,   LABEL_DYNAMIC,                LABEL_DYNAMIC},
+    {CHARICON_BLANK,       LIST_CUSTOMVALUE,   LABEL_DYNAMIC,                LABEL_DYNAMIC},
     {CHARICON_TOGGLE_ON,   LIST_TOGGLE,        LABEL_AUTO_LOAD_LEVELING,     LABEL_NULL},
     {CHARICON_TOGGLE_ON,   LIST_TOGGLE,        LABEL_PROBING_Z_OFFSET,       LABEL_NULL},
     {CHARICON_TOGGLE_ON,   LIST_TOGGLE,        LABEL_Z_STEPPERS_ALIGNMENT,   LABEL_NULL},

@@ -1,7 +1,7 @@
 #ifndef _CONFIGURATION_H_
 #define _CONFIGURATION_H_
 
-#define CONFIG_VERSION 20261121
+#define CONFIG_VERSION 20261204
 
 //====================================================================================================
 //=============================== Settings Configurable On config.ini ================================
@@ -715,6 +715,21 @@
 #define TOOL_CHANGE_X_POS  50   // Default: 50 mm (front edge when X- is toward operator)
 #define TOOL_CHANGE_Y_POS  50   // Default: 50 mm
 #define TOOL_CHANGE_Z_POS  80   // Default: 80 mm (high clearance for collet wrenches)
+
+/**
+ * CNC Wasteboard Hole Grid & L-Corner Jig (Machine Coordinates, G53)
+ * Enables repeatable fixture zeroing against a CNC-drilled 100x100 mm (6 mm) hole grid.
+ *   GRID_ORIGIN_X/Y:     Exact machine coordinates (mm) of Hole (0,0) (bottom-right on 90 deg LR4)
+ *                        — independent of the 100x100 mm hole pitch!
+ *   GRID_SPACING_X/Y:    Center-to-center hole spacing in mm (100x100 mm)
+ *   GRID_JIG_OFFSET_X/Y: Offset in mm from anchor hole center to L-corner jig inside corner
+ */
+#define GRID_ORIGIN_X      50.0f
+#define GRID_ORIGIN_Y      50.0f
+#define GRID_SPACING_X     100
+#define GRID_SPACING_Y     100
+#define GRID_JIG_OFFSET_X  0.0f
+#define GRID_JIG_OFFSET_Y  0.0f
 
 /**
  * Z Steppers Auto-Alignment (ABL)
